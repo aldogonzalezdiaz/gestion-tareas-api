@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Tareas</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 20px;
+        }
+
+        input, select {
+            margin: 5px;
+            padding: 5px;
+        }
+
+        button {
+            margin: 5px;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        li {
+            margin: 8px 0;
+        }
+
+        .estado {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h1>📋 Gestión de Tareas</h1>
+
+<h3>Crear / Editar tarea</h3>
+
+<input type="text" id="titulo" placeholder="Título">
+<input type="text" id="descripcion" placeholder="Descripción">
+
+<select id="estado">
+    <option value="PENDIENTE">PENDIENTE</option>
+    <option value="EN_PROCESO">EN PROCESO</option>
+    <option value="COMPLETADA">COMPLETADA</option>
+</select>
+
+<button onclick="guardarTarea()">Guardar</button>
+
+<hr>
+
+<h3>Lista de tareas</h3>
+
+<button onclick="cargarTareas()">🔄 Cargar tareas</button>
+
+<ul id="lista"></ul>
+
+<script>
+
+const API = "http://localhost:8081/tareas";
+
+let editandoId = null;
+
+// 📌 GET
+function cargarTareas() {
+    fetch(API)
+        .then(res => res.json())
+        .then(data => {
+            let lista = document.getElementById("lista");
+            lista.innerHTML = "";
+
+            data.forEach(t => {
+                lista.innerHTML += `
+                    <li>
+                        <b>${t.titulo}</b> - ${t.descripcion} 
+                        <br>
+                        Estado: <span class="estado">${t.estado}</span>
+                        <br>
+                        Fecha: ${t.fechaCreacion}
+
+                        <br>
+
+                        <button onclick="eliminar(${t.id})">❌</button>
+
+                        <button onclick="editarTarea(${t.id}, '${t.titulo}', '${t.descripcion}', '${t.estado}')">
+                            ✏️ Editar
+                        </button>
+                    </li>
+                `;
+            });
+        });
+}
+
+// 📌 CREATE / UPDATE
+function guardarTarea() {
+
+    const titulo = document.getElementById("titulo").value;
+    const descripcion = document.getElementById("descripcion").value;
+    const estado = document.getElementById("estado").value;
+
+    const tarea = {
+        titulo,
+        descripcion,
+        estado
+    };
+
+    if (editandoId !== null) {
+
+        fetch(`${API}/${editandoId}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(tarea)
+        }).then(() => {
+            editandoId = null;
+            limpiar();
+            cargarTareas();
+        });
+
+    } else {
+
+        fetch(API, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(tarea)
+        }).then(() => {
+            limpiar();
+            cargarTareas();
+        });
+    }
+}
+
+// 📌 DELETE
+function eliminar(id) {
+    fetch(`${API}/${id}`, {
+        method: "DELETE"
+    }).then(() => cargarTareas());
+}
+
+// 📌 EDITAR
+function editarTarea(id, titulo, descripcion, estado) {
+
+    document.getElementById("titulo").value = titulo;
+    document.getElementById("descripcion").value = descripcion;
+    document.getElementById("estado").value = estado;
+
+    editandoId = id;
+}
+
+// 📌 LIMPIAR
+function limpiar() {
+    document.getElementById("titulo").value = "";
+    document.getElementById("descripcion").value = "";
+    document.getElementById("estado").value = "PENDIENTE";
+}
+
+// auto cargar
+window.onload = cargarTareas;
+
+</script>
+
+</body>
+</html>
